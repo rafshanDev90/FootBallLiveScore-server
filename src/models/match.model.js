@@ -4,6 +4,7 @@ const teamSubSchema = new mongoose.Schema({
   externalId: { type: Number, required: true },
   name: { type: String, required: true },
   logo: { type: String, default: null },
+  teamRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
 }, { _id: false });
 
 const scoreSubSchema = new mongoose.Schema({

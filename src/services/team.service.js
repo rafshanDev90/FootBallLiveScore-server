@@ -14,6 +14,8 @@ const list = async (filters = {}, options = {}) => {
 };
 
 const getById = async (id) => {
+  if (!id || !id.match(/^[a-f0-9]{24}$/i)) return null;
+
   const cacheKey = `team:${id}`;
   const cached = await cache.get(cacheKey);
   if (cached) return cached;

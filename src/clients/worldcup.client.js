@@ -11,17 +11,17 @@ const client = axios.create({
 
 const getTeams = async () => {
   const { data } = await client.get('/get/teams');
-  return data;
+  return data.teams || data;
 };
 
 const getGames = async () => {
   const { data } = await client.get('/get/games');
-  return data;
+  return data.games || data;
 };
 
 const getGroups = async () => {
   const { data } = await client.get('/get/groups');
-  return data;
+  return data.groups || data;
 };
 
 module.exports = { getTeams, getGames, getGroups };
