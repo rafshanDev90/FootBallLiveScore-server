@@ -230,6 +230,8 @@ const seedAll = async () => {
   return { teamCount, matchCount, standingCount };
 };
 
+const { broadcastMatchUpdate, broadcastMatchScore, broadcastMatchStatus } = require('../real-time');
+
 const syncLiveMatches = async () => {
   const league = await ensureLeague();
 
@@ -244,11 +246,30 @@ const syncLiveMatches = async () => {
   }
 
   for (const g of liveGames) {
+    const externalId = parseInt(g.id, 10);
+    const oldMatch = await matchRepo.findByExternalId(externalId);
     const matchData = mapGameToMatch(g, league._id);
-    await matchRepo.upsert(matchData);
+    const updated = await matchRepo.upsert(matchData);
 
-    const cacheKey = `match:${matchData.externalId}`;
-    await cache.set(cacheKey, matchData, 30).catch(() => {});
+    broadcastMatchUpdate(updated);
+
+    if (oldMatch) {
+      const oldHome = oldMatch.score?.fulltime?.home;
+      const oldAway = oldMatch.score?.fulltime?.away;
+      const newHome = updated.score?.fulltime?.home;
+      const newAway = updated.score?.fulltime?.away;
+
+      if (oldHome !== newHome || oldAway !== newAway) {
+        broadcastMatchScore(externalId, newHome, newAway, updated.status);
+      }
+
+      if (oldMatch.status !== updated.status) {
+        broadcastMatchStatus(externalId, updated.status);
+      }
+    }
+
+    const cacheKey = `match:${externalId}`;
+    await cache.set(cacheKey, updated, 30).catch(() => {});
   }
 
   logger.info({ liveCount: liveGames.length }, 'Live matches synced');

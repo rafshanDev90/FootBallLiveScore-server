@@ -7,6 +7,7 @@ const cache = require('./services/cache');
 const { closeAll: closeQueues } = require('./queues');
 const { registerWorkers } = require('./queues/workers/sync.worker');
 const syncService = require('./services/sync.service');
+const { setupSocketIO, closeIO } = require('./real-time');
 
 const server = http.createServer(app);
 
@@ -34,6 +35,7 @@ const start = async () => {
   }
 
   server.listen(config.port, () => {
+    setupSocketIO(server);
     logger.info({ port: config.port }, 'Server listening');
   });
 };
@@ -45,6 +47,7 @@ const shutdown = async (signal) => {
     logger.info('HTTP server closed');
 
     await closeQueues();
+    await closeIO();
     await cache.close();
 
     if (mongooseConnected) {
