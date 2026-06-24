@@ -1,0 +1,72 @@
+const http = require('http');
+const mongoose = require('mongoose');
+const config = require('./config');
+const app = require('./app');
+const logger = require('./utils/logger');
+const cache = require('./services/cache');
+const { closeAll: closeQueues } = require('./queues');
+
+const server = http.createServer(app);
+
+let mongooseConnected = false;
+
+const start = async () => {
+  try {
+    await mongoose.connect(config.mongodb.uri, {
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+    });
+    mongooseConnected = true;
+    logger.info('MongoDB connected');
+  } catch (err) {
+    logger.warn({ err: err.message }, 'MongoDB connection failed — running without database');
+  }
+
+  server.listen(config.port, () => {
+    logger.info({ port: config.port }, 'Server listening');
+  });
+};
+
+const shutdown = async (signal) => {
+  logger.info({ signal }, 'Shutdown signal received');
+
+  server.close(async () => {
+    logger.info('HTTP server closed');
+
+    await closeQueues();
+    await cache.close();
+
+    if (mongooseConnected) {
+      try {
+        await mongoose.disconnect();
+        logger.info('MongoDB disconnected');
+      } catch {
+        logger.warn('Error disconnecting MongoDB');
+      }
+    }
+
+    process.exit(0);
+  });
+
+  setTimeout(() => {
+    logger.error('Forced shutdown after timeout');
+    process.exit(1);
+  }, 5000).unref();
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+process.on('unhandledRejection', (reason) => {
+  logger.fatal({ reason }, 'Unhandled Rejection');
+  process.exit(1);
+});
+
+process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'Uncaught Exception');
+  process.exit(1);
+});
+
+start();
+
+module.exports = server;
