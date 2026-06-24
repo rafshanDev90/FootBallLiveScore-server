@@ -5,6 +5,8 @@ const app = require('./app');
 const logger = require('./utils/logger');
 const cache = require('./services/cache');
 const { closeAll: closeQueues } = require('./queues');
+const { registerWorkers } = require('./queues/workers/sync.worker');
+const syncService = require('./services/sync.service');
 
 const server = http.createServer(app);
 
@@ -20,6 +22,15 @@ const start = async () => {
     logger.info('MongoDB connected');
   } catch (err) {
     logger.warn({ err: err.message }, 'MongoDB connection failed — running without database');
+  }
+
+  registerWorkers();
+
+  if (mongooseConnected && process.env.SEED_ON_START === 'true') {
+    logger.info('Starting data seed on startup...');
+    syncService.seedAll().catch((err) => {
+      logger.warn({ err: err.message }, 'Seed on startup failed — server continues');
+    });
   }
 
   server.listen(config.port, () => {

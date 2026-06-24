@@ -15,10 +15,8 @@ const config = {
     port: parseInt(process.env.REDIS_PORT, 10) || 6379,
   },
 
-  apiFootball: {
-    baseUrl: process.env.API_FOOTBALL_BASE_URL || 'https://api-football-v1.p.rapidapi.com/v3',
-    key: process.env.API_FOOTBALL_KEY,
-    host: process.env.API_FOOTBALL_HOST || 'api-football-v1.p.rapidapi.com',
+  worldcup: {
+    baseUrl: process.env.WORLDCUP_API_URL || 'https://worldcup26.ir',
   },
 
   bullmq: {
