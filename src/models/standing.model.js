@@ -6,6 +6,7 @@ const standingEntrySchema = new mongoose.Schema({
   teamId: { type: Number, required: true },
   teamName: { type: String, required: true },
   teamLogo: { type: String, default: null },
+  teamFlag: { type: String, default: null },
   played: { type: Number, default: 0 },
   won: { type: Number, default: 0 },
   drawn: { type: Number, default: 0 },

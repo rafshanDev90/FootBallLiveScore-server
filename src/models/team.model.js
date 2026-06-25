@@ -5,6 +5,7 @@ const teamSchema = new mongoose.Schema({
   name: { type: String, required: true },
   country: { type: String, default: null },
   logo: { type: String, default: null },
+  flag: { type: String, default: null },
   group: { type: String, default: null },
 }, {
   timestamps: true,

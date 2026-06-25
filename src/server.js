@@ -6,6 +6,7 @@ const logger = require('./utils/logger');
 const cache = require('./services/cache');
 const { closeAll: closeQueues } = require('./queues');
 const { registerWorkers } = require('./queues/workers/sync.worker');
+const { startScheduler, stopScheduler } = require('./queues/scheduler');
 const syncService = require('./services/sync.service');
 const { setupSocketIO, closeIO } = require('./real-time');
 
@@ -27,6 +28,10 @@ const start = async () => {
 
   registerWorkers();
 
+  if (config.redis.host) {
+    startScheduler();
+  }
+
   if (mongooseConnected && process.env.SEED_ON_START === 'true') {
     logger.info('Starting data seed on startup...');
     syncService.seedAll().catch((err) => {
@@ -46,6 +51,7 @@ const shutdown = async (signal) => {
   server.close(async () => {
     logger.info('HTTP server closed');
 
+    stopScheduler();
     await closeQueues();
     await closeIO();
     await cache.close();

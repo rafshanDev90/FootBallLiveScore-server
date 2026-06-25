@@ -40,24 +40,24 @@ let teamRefCache = {};
 
 const buildTeamRefCache = async () => {
   const Team = require('../models/team.model');
-  const all = await Team.find({}, { externalId: 1 }).lean();
+  const all = await Team.find({}, { externalId: 1, flag: 1 }).lean();
   teamRefCache = {};
   for (const t of all) {
-    teamRefCache[t.externalId] = t._id;
+    teamRefCache[t.externalId] = { _id: t._id, flag: t.flag };
   }
 };
 
-const getTeamRef = async (externalId) => {
-  if (!externalId) return null;
+const getTeamInfo = async (externalId) => {
+  if (!externalId) return { teamRef: null, flag: null };
   if (teamRefCache[externalId]) return teamRefCache[externalId];
 
   const Team = require('../models/team.model');
-  const team = await Team.findOne({ externalId }, { _id: 1 }).lean();
+  const team = await Team.findOne({ externalId }, { _id: 1, flag: 1 }).lean();
   if (team) {
-    teamRefCache[externalId] = team._id;
-    return team._id;
+    teamRefCache[externalId] = { _id: team._id, flag: team.flag };
+    return { _id: team._id, flag: team.flag };
   }
-  return null;
+  return { teamRef: null, flag: null };
 };
 
 const mapGameToMatch = async (game, leagueId) => {
@@ -67,6 +67,9 @@ const mapGameToMatch = async (game, leagueId) => {
   const homeName = game.home_team_name_en || game.home_team_label || null;
   const awayName = game.away_team_name_en || game.away_team_label || null;
 
+  const homeInfo = await getTeamInfo(homeExtId);
+  const awayInfo = await getTeamInfo(awayExtId);
+
   return {
     externalId: parseInt(game.id, 10),
     leagueId,
@@ -74,15 +77,18 @@ const mapGameToMatch = async (game, leagueId) => {
       externalId: homeExtId,
       name: homeName,
       logo: null,
-      teamRef: await getTeamRef(homeExtId),
+      flag: homeInfo.flag || null,
+      teamRef: homeInfo._id || null,
     },
     awayTeam: {
       externalId: awayExtId,
       name: awayName,
       logo: null,
-      teamRef: await getTeamRef(awayExtId),
+      flag: awayInfo.flag || null,
+      teamRef: awayInfo._id || null,
     },
     date: game.local_date ? new Date(game.local_date) : new Date(0),
+    localDate: game.local_date || null,
     status: mapStatus(game.finished, game.time_elapsed),
     minute: parseScore(game.time_elapsed),
     score: {
@@ -110,6 +116,7 @@ const seedTeams = async () => {
           name: t.name_en || t.name,
           country: t.name_en || t.name,
           logo: null,
+          flag: t.flag || null,
           group: t.group_name_en || t.group_name || null,
         },
       },
@@ -148,8 +155,10 @@ const seedStandings = async (leagueId) => {
 
   const allTeams = await worldcupClient.getTeams();
   const teamMap = {};
+  const teamFlagMap = {};
   for (const t of allTeams) {
     teamMap[t.id] = t.name_en;
+    teamFlagMap[t.id] = t.flag || null;
   }
 
   const allEntries = [];
@@ -162,6 +171,7 @@ const seedStandings = async (leagueId) => {
       teamId: parseInt(t.team_id, 10),
       teamName: teamMap[t.team_id] || '',
       teamLogo: null,
+      teamFlag: teamFlagMap[t.team_id] || null,
       played: parseInt(t.mp, 10) || 0,
       won: parseInt(t.w, 10) || 0,
       drawn: parseInt(t.d, 10) || 0,
@@ -271,7 +281,9 @@ const syncStandings = async () => {
 };
 
 module.exports = {
+  ensureLeague,
   seedAll,
+  seedMatches,
   syncLiveMatches,
   syncStandings,
 };

@@ -4,6 +4,7 @@ const teamSubSchema = new mongoose.Schema({
   externalId: { type: Number, required: true },
   name: { type: String, required: true },
   logo: { type: String, default: null },
+  flag: { type: String, default: null },
   teamRef: { type: mongoose.Schema.Types.ObjectId, ref: 'Team', default: null },
 }, { _id: false });
 
@@ -27,6 +28,7 @@ const matchSchema = new mongoose.Schema({
   homeTeam: { type: teamSubSchema, required: true },
   awayTeam: { type: teamSubSchema, required: true },
   date: { type: Date, required: true },
+  localDate: { type: String, default: null },
   status: { type: String, enum: ['scheduled', 'live', 'finished', 'cancelled'], default: 'scheduled' },
   minute: { type: Number, default: null },
   score: {

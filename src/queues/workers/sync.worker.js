@@ -19,6 +19,15 @@ const registerWorkers = () => {
     lockDuration: 60000,
   });
 
+  createWorker(QUEUE_NAMES.SYNC_MATCHES, async (job) => {
+    logger.info({ jobId: job.id }, 'Processing matches sync job');
+    const league = await syncService.ensureLeague();
+    return syncService.seedMatches(league._id);
+  }, {
+    concurrency: 1,
+    lockDuration: 120000,
+  });
+
   createWorker(QUEUE_NAMES.SYNC_TEAMS, async (job) => {
     logger.info({ jobId: job.id }, 'Processing teams sync job');
     return syncService.seedTeams();
